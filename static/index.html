@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة الأسئلة</title>
+    <style>
+        body { font-family: 'Cairo', sans-serif; text-align: center; background-color: #f0f2f5; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        
+        /* شاشة الدخول */
+        #login-screen { padding: 30px; }
+        #login-screen h1 { color: #007bff; }
+        #name-input { padding: 10px; font-size: 1em; width: 70%; border: 1px solid #ccc; border-radius: 4px; }
+        #join-button { padding: 10px 20px; font-size: 1em; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        #join-button:hover { background-color: #218838; }
+        
+        /* شاشة اللعبة */
+        #game-screen { display: none; }
+        #timer { font-size: 2em; font-weight: bold; color: #dc3545; margin-bottom: 15px; }
+        #status { margin: 10px; font-weight: bold; min-height: 24px; }
+        #question-container { margin: 20px 0; }
+        #question-number { color: #6c757d; }
+        #question-text { font-size: 1.5em; margin: 10px 0; }
+        .answers button { font-size: 1.2em; margin: 5px; padding: 10px 20px; width: 80%; border: 1px solid #007bff; background-color: white; color: #007bff; border-radius: 5px; cursor: pointer; transition: all 0.2s; }
+        .answers button:hover { background-color: #007bff; color: white; }
+        .answers button:disabled { background-color: #e9ecef; color: #6c757d; border-color: #ced4da; cursor: not-allowed; }
+        
+        #scores-container { margin-top: 20px; text-align: right; }
+        #scores-container h3 { color: #007bff; }
+        #scores-list p { margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- شاشة الدخول -->
+        <div id="login-screen">
+            <h1>لعبة الأسئلة الجماعية</h1>
+            <p>أدخل اسمك للانضمام إلى اللعبة</p>
+            <input type="text" id="name-input" placeholder="اكتب اسمك هنا...">
+            <button id="join-button">انضم الآن</button>
+            <p id="error-message" style="color: red;"></p>
+        </div>
+
+        <!-- شاشة اللعبة -->
+        <div id="game-screen">
+            <div id="timer">00</div>
+            <div id="status"></div>
+            <div id="question-container">
+                <h3 id="question-number"></h3>
+                <p id="question-text"></p>
+            </div>
+            <div id="answers" class="answers"></div>
+            <div id="scores-container">
+                <h3>النقاط:</h3>
+                <div id="scores-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ملف الصوت -->
+    <audio id="correct-sound" src="https://www.myinstants.com/media/sounds/correct-sound-effect.mp3" preload="auto"></audio>
+
+    <script>
+        const loginScreen = document.getElementById('login-screen' );
+        const gameScreen = document.getElementById('game-screen');
+        const nameInput = document.getElementById('name-input');
+        const joinButton = document.getElementById('join-button');
+        const errorMessage = document.getElementById('error-message');
+        
+        let ws;
+        let timerInterval;
+
+        joinButton.onclick = () => {
+            const playerName = nameInput.value.trim();
+            if (playerName) {
+                joinButton.disabled = true;
+                joinButton.innerText = "جاري الانضمام...";
+                connectWebSocket(playerName);
+            } else {
+                errorMessage.innerText = "الرجاء إدخال اسم.";
+            }
+        };
+
+        function connectWebSocket(playerName) {
+            // تأكد من استخدام العنوان الصحيح (localhost للتجربة المحلية)
+            // --- هذا هو التعديل الذكي ---
+const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const host = window.location.host; // سيأخذ العنوان من شريط المتصفح (مثل 192.168.1.10:8000 )
+ws = new WebSocket(`${protocol}//${host}/ws/${encodeURIComponent(playerName)}`);
+// --------------------------
+
+
+            ws.onopen = () => {
+                loginScreen.style.display = 'none';
+                gameScreen.style.display = 'block';
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleServerMessage(data);
+            };
+
+            ws.onclose = () => {
+                alert("انقطع الاتصال بالخادم. سيتم إعادة تحميل الصفحة.");
+                location.reload();
+            };
+
+            ws.onerror = () => {
+                errorMessage.innerText = "فشل الاتصال بالخادم. تأكد أن الخادم يعمل.";
+                joinButton.disabled = false;
+                joinButton.innerText = "انضم الآن";
+            };
+        }
+
+        function handleServerMessage(data) {
+function handleServerMessage(data) {
+    // ... (الكود السابق يبقى كما هو)
+
+    switch (data.type) {
+        case 'error': // <--- أضف هذه الحالة
+            alert(data.message); // أظهر رسالة الخطأ من الخادم مباشرة
+            location.reload(); // أعد تحميل الصفحة
+            break;
+        // ... (باقي الحالات)
+    }
+}
+
+            const statusDiv = document.getElementById('status');
+            const questionNumberDiv = document.getElementById('question-number');
+            const questionTextDiv = document.getElementById('question-text');
+            const answersDiv = document.getElementById('answers');
+            const scoresListDiv = document.getElementById('scores-list');
+            const timerDiv = document.getElementById('timer');
+
+            switch (data.type) {
+                case 'error':
+                    alert(data.message);
+                    location.reload();
+                    break;
+                case 'status':
+                    statusDiv.innerText = data.message;
+                    break;
+                case 'question':
+                    statusDiv.innerText = '';
+                    questionNumberDiv.innerText = `سؤال رقم ${data.question_number}`;
+                    questionTextDiv.innerText = data.question;
+                    answersDiv.innerHTML = '';
+                    data.answers.forEach(answer => {
+                        const button = document.createElement('button');
+                        button.innerText = answer;
+                        button.onclick = () => {
+                            ws.send(JSON.stringify({ type: 'answer', answer: answer }));
+                            // تعطيل جميع الأزرار بعد الاختيار
+                            document.querySelectorAll('.answers button').forEach(btn => btn.disabled = true);
+                        };
+                        answersDiv.appendChild(button);
+                    });
+                    startTimer(data.timer);
+                    break;
+                case 'scores':
+                    scoresListDiv.innerHTML = '';
+                    for (const [player, score] of Object.entries(data.scores)) {
+                        scoresListDiv.innerHTML += `<p>${player}: ${score}</p>`;
+                    }
+                    break;
+                case 'play_sound':
+                    if (data.sound === 'correct') {
+                        document.getElementById('correct-sound').play();
+                    }
+                    break;
+            }
+        }
+
+        function startTimer(duration) {
+            clearInterval(timerInterval);
+            let timeLeft = duration;
+            const timerDiv = document.getElementById('timer');
+            
+            timerDiv.style.color = '#28a745'; // لون أخضر في البداية
+            timerInterval = setInterval(() => {
+                timerDiv.innerText = timeLeft.toString().padStart(2, '0');
+                timeLeft--;
+
+                if (timeLeft < 5) {
+                    timerDiv.style.color = '#dc3545'; // لون أحمر في آخر 5 ثوان
+                }
+
+                if (timeLeft < 0) {
+                    clearInterval(timerInterval);
+                    document.querySelectorAll('.answers button').forEach(btn => btn.disabled = true);
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
